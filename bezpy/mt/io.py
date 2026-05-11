@@ -2,6 +2,8 @@
 
 __all__ = ["read_xml", "read_1d_usgs_profile", "get_1d_site"]
 
+import os
+from typing import List
 import glob
 import datetime
 import xml.etree.ElementTree as ET
@@ -89,6 +91,7 @@ def parse_data(xml_data):
     return df
 
 
+
 def read_xml(fname):
     """Read in an IRIS xml file and return a Site3d object"""
     root = ET.parse(fname).getroot()
@@ -145,6 +148,7 @@ def read_xml(fname):
     site.periods = np.array(site.data.index)
     site.Z = np.vstack([site.data['z_zxx'], site.data['z_zxy'],
                         site.data['z_zyx'], site.data['z_zyy']])
+    
     try:
         site.Z_var = np.vstack([site.data['z.var_zxx'], site.data['z.var_zxy'],
                                 site.data['z.var_zyx'], site.data['z.var_zyy']])
@@ -185,6 +189,68 @@ def read_xml(fname):
         pass
 
     return site
+
+def site_is_valid(site : Site3d) -> bool:
+    return True
+
+    if site.name not in unique_mt_sites:
+        return False
+
+    return True
+
+def clean_site_periods(site : Site3d) -> None:
+    bad_vals = np.any((site.Z_var == 0) | np.isnan(site.Z_var), axis=0)
+
+    site.peiords = site.periods[~bad_vals]
+    site.Z = site.Z[:, ~bad_vals]
+    site.Z_var = site.Z_var[:, ~bad_vals]
+
+def create_sites_latlon_array(sites : List[Site3d]) -> np.ndarray:
+    nsites = len(sites)
+    latlons = np.ndarray([nsites, 2])
+
+    for i, site in enumerate(sites):
+        latlons[i,:] = (site.latitude, site.longitude)
+
+    return latlons
+
+def read_all_xmls_in_dir(dir : str) -> List[Site3d]:
+    if not os.path.isdir(dir):
+        raise ValueError(f"'{dir}' is not a directory")
+
+    site3ds = []
+
+    for file in os.listdir(dir):
+        if not file.endswith('.xml'):
+            continue
+
+        print(f"Reading: {file} into a Site3D VIA Bezpy -", end=' ')
+        site = read_xml(os.path.join(dir, file))
+
+        if not site_is_valid(site):
+            print(f"Site '{site.name}' is not in our list of sites to use - Skipping!")
+            continue
+
+        print('Site is valid - Cleaning Periods', end=' ')
+        #clean_site_periods(site)
+        print('Done')
+
+        site3ds.append(read_xml(os.path.join(dir, file)))
+
+    return site3ds
+
+def read_all_xmls_in_dirs_recusrive(dirs : List[str]) -> List[Site3d]:
+    sites_all = []
+
+    for dir in dirs:
+        for dir_r in os.listdir(dir):
+            if not os.path.isdir(os.path.join(dir, dir_r)):
+                continue
+
+            sites = read_all_xmls_in_dir(os.path.join(dir, dir_r))
+            sites_all += sites
+
+    return sites_all
 
 
 def read_1d_usgs_profile(fname):
