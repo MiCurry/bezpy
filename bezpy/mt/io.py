@@ -15,6 +15,11 @@ import pandas as pd
 from .site import Site1d, Site3d
 from .datalogger import DataLogger
 
+from ..regions import Region
+
+from mtpy import MT
+#from mt_metadata import TF_XML
+
 DATA_PATH_1D = str(files('bezpy.mt').joinpath('data_1d')) + "/"
 
 
@@ -92,7 +97,7 @@ def parse_data(xml_data):
 
 
 
-def read_xml(fname):
+def read_xml(fname : str) -> Stie3d:
     """Read in an IRIS xml file and return a Site3d object"""
     root = ET.parse(fname).getroot()
 
@@ -214,7 +219,7 @@ def create_sites_latlon_array(sites : List[Site3d]) -> np.ndarray:
 
     return latlons
 
-def read_all_xmls_in_dir(dir : str) -> List[Site3d]:
+def read_all_xmls_in_dir(dir : str, region : Region = None) -> List[Site3d]:
     if not os.path.isdir(dir):
         raise ValueError(f"'{dir}' is not a directory")
 
@@ -224,13 +229,22 @@ def read_all_xmls_in_dir(dir : str) -> List[Site3d]:
         if not file.endswith('.xml'):
             continue
 
-        print(f"Reading: {file} into a Site3D VIA Bezpy -", end=' ')
-        site = read_xml(os.path.join(dir, file))
-
+        print(f"Reading: {file} into a Site3D VIA Bezpy -")
+        fname = os.path.join(dir, file)
+        site = read_xml(fname)
+        
         if not site_is_valid(site):
             print(f"Site '{site.name}' is not in our list of sites to use - Skipping!")
             continue
 
+        if region is not None:
+            if not region.point_inside(site.latitude, site.longitude):
+                continue
+
+        # Process Site using mtpy 
+        site.mt_object = MT(fname)
+        site.mt_object.read()
+        
         print('Site is valid - Cleaning Periods', end=' ')
         #clean_site_periods(site)
         print('Done')
@@ -239,7 +253,7 @@ def read_all_xmls_in_dir(dir : str) -> List[Site3d]:
 
     return site3ds
 
-def read_all_xmls_in_dirs_recusrive(dirs : List[str]) -> List[Site3d]:
+def read_all_xmls_in_dirs_recusrive(dirs : List[str], region : Region=None) -> List[Site3d]:
     sites_all = []
 
     for dir in dirs:
@@ -247,7 +261,7 @@ def read_all_xmls_in_dirs_recusrive(dirs : List[str]) -> List[Site3d]:
             if not os.path.isdir(os.path.join(dir, dir_r)):
                 continue
 
-            sites = read_all_xmls_in_dir(os.path.join(dir, dir_r))
+            sites = read_all_xmls_in_dir(os.path.join(dir, dir_r), region=region)
             sites_all += sites
 
     return sites_all

@@ -10,6 +10,9 @@ import scipy.interpolate
 
 from .utils import apparent_resistivity
 
+from mtpy import MT
+from mt_metadata import TF_XML
+
 # ----------------------------
 # Constants
 # ----------------------------
@@ -24,6 +27,7 @@ class Site:
         self.data = None
         self.longitude = None
         self.latitude = None
+        self.mt_object = None
         # self.impulse = ImpulseResponse()
 
         self.periods = None
@@ -99,6 +103,9 @@ class Site3d(Site):
         # to speed up multiple calls with the same frequency range
         self._prev_freqs = None
         self._prev_Z = None
+
+    def __str__(self) -> str:
+        return f"<Site3d - {self.name}>"
 
     def _repr_html_(self):
         return f"<p style=\"font-size:22px; color:blue\"><b>Site 3d: {self.name}</b></p>" + \
