@@ -38,27 +38,36 @@ def calculate_SECS(secs : SECS,
         # observation error standard deviation is 1nT
         obs_std = np.ones(B.shape)
         # Don't include Z component in fits for now
-        obs_std[:, :, 2] = np.inf
+        print("Here we are")
+        #obs_std[:, :, 2] = np.inf
                 
     elif B.shape[2] == 6:
         # use observation errors passed with B
+        print("Here we are 2 ")
         obs_std = B[:, :, 3:]
         B = B[:, :, :3]
         
     else:
         raise ValueError("Observations should have 3 (BxByBz) or 6 (BxByBzVxVyVz) elements")
-    
+
     # Filter out observatories with any NaNs
     nan_obs = np.any(np.isnan(B), axis=(0, 2))
+
+    print('Nan obs:', nan_obs)
     B = B[:, ~nan_obs, :]
     obs_std = obs_std[:, ~nan_obs, :]
+
+    print('Obs std shape: ', obs_std.shape)
     obs_lat_lon_r = obs_lat_lon_r[~nan_obs, :]
+    #obs_std[:,:,2] = np.inf    
     
     # specify prediction points
     pred_lat_lon_r = np.zeros((len(pred_xy), 3))
     pred_lat_lon_r[:, 0] = pred_xy[:, 0]
     pred_lat_lon_r[:, 1] = pred_xy[:, 1]
     pred_lat_lon_r[:, 2] = EARTH_RADIUS
+
+    print('B Shape before calling secs.fit', B.shape) 
 
     # fit secs to data
     secs.fit(obs_loc=obs_lat_lon_r, obs_B=B,
