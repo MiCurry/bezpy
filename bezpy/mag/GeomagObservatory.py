@@ -37,6 +37,9 @@ class GeomagObservatory:
         if fname is not None:
             self.load_data(fname)
 
+    def close(self):
+        self.df.close()
+
     def _update_times(self, start_date : str, timedelta_days : int):
         if start_date.lower() == 'now':
             start_datetime = datetime.datetime.now(datetime.UTC)

@@ -106,6 +106,8 @@ def read_xml(fname : str) -> Stie3d:
     # Creating the object
     site = Site3d(name)
     # Store the parsed root xml element
+    #site.mt_object = MT(fname)
+    #site.mt_object.read()
     site.xml = root
     site.product_id = get_text(root, "ProductId")
     # Default to the EM network code
@@ -241,15 +243,8 @@ def read_all_xmls_in_dir(dir : str, region : Region = None) -> List[Site3d]:
             if not region.point_inside(site.latitude, site.longitude):
                 continue
 
-        # Process Site using mtpy 
-        site.mt_object = MT(fname)
-        site.mt_object.read()
-        
-        print('Site is valid - Cleaning Periods', end=' ')
-        #clean_site_periods(site)
-        print('Done')
-
         site3ds.append(read_xml(os.path.join(dir, file)))
+        print('Done')
 
     return site3ds
 
